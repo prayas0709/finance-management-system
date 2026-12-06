@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocketwise | Finance Management</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--line:#e5e7ef;--tx:#1e2433;--mut:#6b7280;--ac:#6d5efc;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:22px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px}.logo b{color:var(--ac)}
+nav button{background:none;border:0;color:var(--mut);padding:8px 14px;font:inherit;cursor:pointer;border-radius:8px}nav button.on{background:#eeecff;color:var(--ac);font-weight:600}
+header input[type=month]{margin-left:auto}
+main{padding:24px 28px;max-width:1150px;margin:auto}.hide{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 2px #0000000a}
+.kpi .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}.kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+.g{color:var(--ok)}.r{color:var(--bad)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+h3{margin:0 0 12px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px}.n{text-align:right}
+.track{height:10px;background:#eceef5;border-radius:6px;overflow:hidden}.fill{height:100%;border-radius:6px}
+.brow{margin:12px 0}.brow .top{display:flex;justify-content:space-between;margin-bottom:4px}
+.ins{padding:9px 12px;border-radius:10px;margin-bottom:8px;border-left:4px solid}.ins.good{background:#ecfdf5;border-color:var(--ok)}.ins.warn{background:#fffbeb;border-color:var(--warn)}.ins.bad{background:#fef2f2;border-color:var(--bad)}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:12px}
+input,select{border:1px solid var(--line);padding:8px 10px;border-radius:8px;font:inherit;background:#fff}
+button.pri{background:var(--ac);color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:600;cursor:pointer}
+button.x{background:none;border:0;color:var(--mut);cursor:pointer}.msg{margin-top:10px;padding:9px 12px;border-radius:8px}.msg.e{background:#fef2f2;color:var(--bad)}.msg.s{background:#ecfdf5;color:#047857}
+.tools{display:flex;gap:10px;margin-bottom:12px}
+</style></head><body>
+<header><div class="logo">Pocket<b>wise</b></div>
+<nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="tx">Transactions</button><button data-t="bud">Budgets</button></nav>
+<input type="month" id="mo"></header>
+<main><section id="over"></section><section id="tx" class="hide"></section><section id="bud" class="hide"></section></main>
+<script>
+const $=s=>document.querySelector(s),inr=n=>(n<0?'-':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const api=(p,o)=>fetch('/api/'+p,o).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);return j});
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
+const PAL=['#6d5efc','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16','#8b5cf6'];
+let cur='over',cats=[];$('#mo').value=new Date().toISOString().slice(0,7);$('#mo').onchange=()=>load(cur);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{cur=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['over','tx','bud'].forEach(t=>$('#'+t).classList.toggle('hide',t!==cur));load(cur)});
+function donut(rows){const T=rows.reduce((a,r)=>a+r.total,0)||1;let a=-Math.PI/2;const R=70,r=44,c=90;
+  const paths=rows.map((x,i)=>{const th=x.total/T*2*Math.PI,b=a+th,L=th>Math.PI?1:0,p=(R_,t)=>[c+R_*Math.cos(t),c+R_*Math.sin(t)];
+    const d=`M${p(R,a)} A${R},${R} 0 ${L} 1 ${p(R,b-.001)} L${p(r,b-.001)} A${r},${r} 0 ${L} 0 ${p(r,a)}Z`;a=b;return `<path d="${d}" fill="${PAL[i%8]}"/>`}).join('');
+  return `<div style="display:flex;gap:18px;align-items:center"><svg width="180" height="180">${paths}<text x="90" y="86" text-anchor="middle" font-size="11" fill="#6b7280">Spent</text><text x="90" y="104" text-anchor="middle" font-weight="700">${inr(T)}</text></svg>
+  <div>${rows.map((x,i)=>`<div style="margin:4px 0"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${PAL[i%8]};margin-right:8px"></span>${x.category} <b>${inr(x.total)}</b></div>`).join('')}</div></div>`}
+function trend(t){const W=520,H=170,m=Math.max(...t.flatMap(d=>[d.income,d.expense]),1),bw=22,gap=(W-40)/t.length;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${t.map((d,i)=>{const x=30+i*gap,h1=d.income/m*(H-50),h2=d.expense/m*(H-50);
+    return `<rect x="${x}" y="${H-24-h1}" width="${bw}" height="${h1}" rx="4" fill="#10b981"/><rect x="${x+bw+3}" y="${H-24-h2}" width="${bw}" height="${h2}" rx="4" fill="#6d5efc"/><text x="${x+bw}" y="${H-8}" text-anchor="middle" font-size="11" fill="#6b7280">${d.month.slice(5)}</text>`}).join('')}
+  <text x="30" y="12" font-size="11" fill="#10b981">● Income</text><text x="95" y="12" font-size="11" fill="#6d5efc">● Expense</text></svg>`}
+const barColor=s=>s==='over'?'var(--bad)':s==='warn'?'var(--warn)':'var(--ok)';
+const budRows=b=>b.map(x=>`<div class="brow"><div class="top"><span>${x.category}</span><span>${inr(x.spent)} of ${inr(x.budget)} <b style="color:${barColor(x.status)}">${x.pct}%</b></span></div><div class="track"><div class="fill" style="width:${Math.min(x.pct,100)}%;background:${barColor(x.status)}"></div></div></div>`).join('')||'<p>No budgets set for this month.</p>';
+async function load(t){const m=$('#mo').value;cats=await api('categories');
+ if(t==='over'){const [s,b,i]=await Promise.all([api('summary?month='+m),api('budgets?month='+m),api('insights?month='+m)]);
+  $('#over').innerHTML=`<div class="kpis"><div class="card kpi"><div class="l">Income</div><div class="v g">${inr(s.income)}</div></div><div class="card kpi"><div class="l">Expenses</div><div class="v">${inr(s.expense)}</div></div>
+  <div class="card kpi"><div class="l">Saved</div><div class="v ${s.savings<0?'r':'g'}">${inr(s.savings)}</div></div><div class="card kpi"><div class="l">Savings rate</div><div class="v">${s.savingsRate}%</div></div></div>
+  <div class="grid"><div class="card"><h3>Where the money went</h3>${donut(s.byCategory)}</div><div class="card"><h3>Income vs expenses, 6 months</h3>${trend(s.trend)}</div></div>
+  <div class="grid"><div class="card"><h3>Budgets</h3>${budRows(b)}</div><div class="card"><h3>Insights</h3>${i.map(x=>`<div class="ins ${x.level}">${x.text}</div>`).join('')||'<p>Nothing to flag. Steady month.</p>'}</div></div>`}
+ if(t==='tx'){const tr=await api('transactions?month='+m);
+  $('#tx').innerHTML=`<div class="card" style="margin-bottom:14px"><h3>Add transaction</h3><form id="ft"><label>Date<input type="date" name="date" required value="${m}-01"></label>
+  <label>Category<select name="categoryId">${cats.map(c=>`<option value="${c.id}">${c.name} (${c.kind})</option>`).join('')}</select></label>
+  <label>Amount (₹)<input name="amount" type="number" step="0.01" min="0.01" required></label><label>Note<input name="note"></label><button class="pri">Add</button></form><div id="tm"></div></div>
+  <div class="tools"><input id="q" placeholder="Search notes" style="flex:1"><a href="/api/export/transactions.csv"><button class="pri">Export CSV</button></a></div>
+  <div class="card"><table id="tt"></table></div>`;
+  const draw=()=>{const q=$('#q').value.toLowerCase();$('#tt').innerHTML='<tr><th>Date</th><th>Category</th><th>Note</th><th class="n">Amount</th><th></th></tr>'+tr.filter(x=>(x.note+x.category).toLowerCase().includes(q)).map(x=>`<tr><td>${x.date}</td><td>${x.category}</td><td>${x.note}</td><td class="n ${x.kind==='income'?'g':''}">${x.kind==='income'?'+':'-'}${inr(x.amount)}</td><td><button class="x" data-id="${x.id}" title="Delete">✕</button></td></tr>`).join('');
+   document.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{await api('transactions/'+b.dataset.id,{method:'DELETE'});load('tx')})};draw();$('#q').oninput=draw;
+  $('#ft').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.categoryId=+o.categoryId;try{await post('transactions',o);load('tx')}catch(x){$('#tm').innerHTML=`<div class="msg e">${x.message}</div>`}}}
+ if(t==='bud'){const b=await api('budgets?month='+m);
+  $('#bud').innerHTML=`<div class="card" style="margin-bottom:14px"><h3>Set a monthly budget for ${m}</h3><form id="fb"><label>Category<select name="categoryId">${cats.filter(c=>c.kind==='expense').map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label>
+  <label>Limit (₹)<input name="limit" type="number" min="1" required></label><button class="pri">Save</button></form><div id="bm"></div></div><div class="card"><h3>Budgets this month</h3>${budRows(b)}</div>`;
+  $('#fb').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.categoryId=+o.categoryId;o.month=m;try{await post('budgets',o);load('bud')}catch(x){$('#bm').innerHTML=`<div class="msg e">${x.message}</div>`}}}}
+load('over');
+</script></body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "finance-management-system",
+  "version": "1.0.0",
+  "description": "Personal finance manager: expense tracking, budgets, analytics and insights. Zero dependencies.",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js", "seed": "node src/seed.js", "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22.5" },
+  "license": "MIT"
+}
