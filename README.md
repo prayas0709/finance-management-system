@@ -1,5 +1,7 @@
 # Pocketwise: Finance Management System
 
+**Live demo:** https://pocketwise-6t9u.onrender.com - seeded demo data, no login. Hosted on the Render free tier, so the first click after idle can take up to a minute to wake.
+
 Track income and expenses, set monthly budgets, and see where your money goes. Plain-language insights flag overspending and month-on-month jumps. Zero dependencies, Node.js 22.5+.
 
 ![Overview](docs/overview.png)
